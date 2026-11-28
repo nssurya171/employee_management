@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/app_exception.dart';
+import '../../../agent/presentation/screens/ask_agent_screen.dart';
 import '../../domain/employee_filter.dart';
 import '../providers/employee_providers.dart';
 import '../widgets/employee_card.dart';
@@ -28,6 +29,14 @@ class EmployeeListScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Employees')),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const ValueKey('open-ask-ai'),
+        onPressed: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute<void>(builder: (_) => const AskAgentScreen())),
+        icon: const Icon(Icons.auto_awesome),
+        label: const Text('Ask AI'),
+      ),
       body: Column(
         // Default is center: a horizontal scroll view shrinks to its chips
         // and would be centered instead of lining up with the title.
@@ -59,7 +68,8 @@ class EmployeeListScreen extends ConsumerWidget {
                     ? EmptyView(message: _emptyMessage(filter))
                     : ListView.builder(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.only(bottom: 16),
+                        // Room for the Ask AI button so it never covers the last card.
+                        padding: const EdgeInsets.only(bottom: 88),
                         itemCount: result.employees.length,
                         itemBuilder: (_, i) =>
                             EmployeeCard(employee: result.employees[i]),

@@ -32,6 +32,10 @@ class AppException implements Exception {
           switch (status) {
             404 => 'Not found.',
             422 => serverMessage ?? 'The request was invalid.',
+            429 => 'Too many requests. Please wait a minute and try again.',
+            // Our API sends a user-facing message with 503 (e.g. AI unavailable).
+            503 =>
+              serverMessage ?? 'Service unavailable. Please try again later.',
             final s? when s >= 500 => 'Server error. Please try again later.',
             _ => serverMessage ?? 'Request failed ($status).',
           },

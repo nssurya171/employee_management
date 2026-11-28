@@ -1,55 +1,18 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
 import 'package:employee_management/core/error/app_exception.dart';
-import 'package:employee_management/core/network/dio_client.dart';
 import 'package:employee_management/features/employees/data/employee_repository_impl.dart';
 import 'package:employee_management/features/employees/domain/employee_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../fakes/fake_http_adapter.dart';
 import 'employee_model_test.dart' show employeeJson;
 
-/// Answers every request with a canned response and remembers the request.
-class _FakeAdapter implements HttpClientAdapter {
-  _FakeAdapter({this.status = 200, this.body, this.error});
-
-  final int status;
-  final Object? body;
-  final DioExceptionType? error;
-  RequestOptions? lastRequest;
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) async {
-    lastRequest = options;
-    if (error != null) {
-      throw DioException(requestOptions: options, type: error!);
-    }
-    return ResponseBody.fromString(
-      jsonEncode(body),
-      status,
-      headers: {
-        Headers.contentTypeHeader: [Headers.jsonContentType],
-      },
-    );
-  }
-
-  @override
-  void close({bool force = false}) {}
-}
-
 void main() {
-  late _FakeAdapter adapter;
+  late FakeHttpAdapter adapter;
 
-  EmployeeRepositoryImpl repo(_FakeAdapter a) {
+  EmployeeRepositoryImpl repo(FakeHttpAdapter a) {
     adapter = a;
-    final dio = createDio(baseUrl: 'http://test.local/api')
-      ..httpClientAdapter = a;
-    return EmployeeRepositoryImpl(dio);
+    return EmployeeRepositoryImpl(fakeDio(a));
   }
 
   final okBody = {
@@ -64,7 +27,7 @@ void main() {
       (EmployeeFilter.highlighted, {'highlighted': 1}),
     ]) {
       test('${filter.name} sends $expected', () async {
-        await repo(_FakeAdapter(body: okBody)).getEmployees(filter: filter);
+        await repo(FakeHttpAdapter(body: okBody)).getEmployees(filter: filter);
 
         expect(adapter.lastRequest!.uri.path, '/api/employees');
         expect(adapter.lastRequest!.queryParameters, expected);
@@ -73,19 +36,19 @@ void main() {
   });
 
   test('sends Accept: application/json', () async {
-    await repo(_FakeAdapter(body: okBody)).getEmployees();
+    await repo(FakeHttpAdapter(body: okBody)).getEmployees();
     expect(adapter.lastRequest!.headers['Accept'], 'application/json');
   });
 
   test('parses the data list', () async {
-    final result = await repo(_FakeAdapter(body: okBody)).getEmployees();
+    final result = await repo(FakeHttpAdapter(body: okBody)).getEmployees();
     expect(result.employees.single.name, 'Rahul Menon');
     expect(result.employees.single.isHighlighted, isTrue);
   });
 
   test('total comes from meta.total', () async {
     final result = await repo(
-      _FakeAdapter(
+      FakeHttpAdapter(
         body: {
           'data': [employeeJson()],
           'meta': {'total': 42},
@@ -97,7 +60,7 @@ void main() {
 
   test('total falls back to the list length when meta is missing', () async {
     final result = await repo(
-      _FakeAdapter(
+      FakeHttpAdapter(
         body: {
           'data': [
             employeeJson(),
@@ -112,7 +75,7 @@ void main() {
   test('connection error -> AppException with a friendly message', () {
     expect(
       repo(
-        _FakeAdapter(error: DioExceptionType.connectionError),
+        FakeHttpAdapter(error: DioExceptionType.connectionError),
       ).getEmployees(),
       throwsA(
         isA<AppException>().having(
@@ -126,7 +89,9 @@ void main() {
 
   test('timeout -> AppException', () {
     expect(
-      repo(_FakeAdapter(error: DioExceptionType.receiveTimeout)).getEmployees(),
+      repo(
+        FakeHttpAdapter(error: DioExceptionType.receiveTimeout),
+      ).getEmployees(),
       throwsA(
         isA<AppException>().having(
           (e) => e.message,
@@ -140,7 +105,7 @@ void main() {
   test('500 -> AppException with status code', () {
     expect(
       repo(
-        _FakeAdapter(status: 500, body: {'message': 'Server Error'}),
+        FakeHttpAdapter(status: 500, body: {'message': 'Server Error'}),
       ).getEmployees(),
       throwsA(isA<AppException>().having((e) => e.statusCode, 'status', 500)),
     );
@@ -149,7 +114,7 @@ void main() {
   test('422 -> AppException with the server validation message', () {
     expect(
       repo(
-        _FakeAdapter(
+        FakeHttpAdapter(
           status: 422,
           body: {'message': 'The active field must be true or false.'},
         ),
@@ -166,12 +131,12 @@ void main() {
 
   test('malformed body -> AppException', () {
     expect(
-      repo(_FakeAdapter(body: {'data': 'nope'})).getEmployees(),
+      repo(FakeHttpAdapter(body: {'data': 'nope'})).getEmployees(),
       throwsA(isA<AppException>()),
     );
     expect(
       repo(
-        _FakeAdapter(
+        FakeHttpAdapter(
           body: {
             'data': [
               {'id': 'not-an-int'},

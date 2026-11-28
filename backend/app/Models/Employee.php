@@ -83,6 +83,24 @@ class Employee extends Model
             ->orWhereDate('joining_date', '>=', $cutoff));
     }
 
+    /**
+     * At least [years] full years of service, matching yearsOfService() >= years.
+     * (Full years >= N  <=>  joined on or before today minus N years.)
+     */
+    #[Scope]
+    protected function minYears(Builder $query, int $years, ?CarbonInterface $asOf = null): void
+    {
+        // yearsOfService() is never below 0 (future joiners count as 0), so
+        // "at least 0 years" must match everyone, including future joiners.
+        if ($years <= 0) {
+            return;
+        }
+
+        $cutoff = ($asOf ?? today())->copy()->startOfDay()->subYears($years)->toDateString();
+
+        $query->whereDate('joining_date', '<=', $cutoff);
+    }
+
     #[Scope]
     protected function inDepartment(Builder $query, string $department): void
     {
