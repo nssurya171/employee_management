@@ -51,4 +51,4 @@ README.md, AI_USAGE.md, PLAN.md, CLAUDE.md
 - Before saying a step is done: run the tests (`php artisan test` / `flutter test`) and `flutter analyze`.
 - Prefer small, readable code over clever code. Explain non-obvious decisions in comments or README.
 - Do not add packages without saying why.
-- Small, focused git commits with clear messages (e.g. `feat(api): add employees endpoint`).
+- Never run git commit or git push. The developer commits manually. At the end of each step, suggest a commit message instead.

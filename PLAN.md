@@ -52,8 +52,8 @@ Check the box after you have reviewed and tested the step yourself.
 - [ ] `AI_USAGE.md`: tools used (Claude Code in VS Code), what AI wrote vs what you changed, how you validated it (tests, manual checks, bugs you caught)
 - [ ] Add screenshots to `/docs`
 - [ ] Final check: clone the repo fresh and follow your README to make sure it works
-- [ ] Search the repo for any company name before pushing: `grep -ri "<company>" .` should return nothing
-- [ ] Push and send the GitHub link to HR
+- [ ] Search the repo for any company name before pushing
+- [ ] (Developer) Commit and push manually, then send the GitHub link to HR
 
 ---
 
