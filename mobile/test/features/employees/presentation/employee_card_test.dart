@@ -92,12 +92,32 @@ void main() {
       );
 
       expect(find.text('Meera Pillai'), findsOneWidget);
-      expect(find.text('Software Engineer · Engineering'), findsOneWidget);
+      expect(find.text('Software Engineer'), findsOneWidget);
+      expect(find.text('Engineering'), findsOneWidget);
+      expect(find.text('MP'), findsOneWidget); // initials avatar
       expect(find.text('Joined 28 Dec 2021'), findsOneWidget);
       expect(find.text('4 years'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
     },
   );
+
+  testWidgets('avatar is green for highlighted employees', (tester) async {
+    await pumpCard(
+      tester,
+      buildEmployee(id: 6, name: 'Rahul Menon', isHighlighted: true),
+    );
+
+    final avatar = tester.widget<CircleAvatar>(find.byType(CircleAvatar));
+    expect(avatar.backgroundColor, AppColors.highlightBorder);
+    expect(find.text('RM'), findsOneWidget);
+  });
+
+  test('initials', () {
+    expect(EmployeeCard.initials('Ananya Iyer'), 'AI');
+    expect(EmployeeCard.initials('  mary  jane  watson '), 'MW');
+    expect(EmployeeCard.initials('Cher'), 'C');
+    expect(EmployeeCard.initials(''), '?');
+  });
 
   test('years label', () {
     expect(EmployeeCard.yearsLabel(0), '0 years');

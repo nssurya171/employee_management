@@ -44,8 +44,11 @@ class AgentRepositoryImpl implements AgentRepository {
       throw const FormatException('Missing answer, employees or tool_calls');
     }
 
+    final model = body?['model'];
+
     return AgentAnswer(
       answer: answer,
+      model: model is String && model.isNotEmpty ? model : null,
       employees: employees
           .map((e) => EmployeeModel.fromJson(e as Map<String, dynamic>))
           .toList(growable: false),

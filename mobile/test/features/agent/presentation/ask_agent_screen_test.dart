@@ -27,6 +27,7 @@ final ananya = buildEmployee(id: 1, name: 'Ananya Iyer', yearsOfService: 5);
 
 final answer = AgentAnswer(
   answer: 'One person: Rahul Menon.',
+  model: 'gemini-3.5-flash-lite',
   employees: [rahul, ananya],
   toolCalls: const [
     AgentToolCall(
@@ -128,20 +129,24 @@ void main() {
     await tester.pumpAndSettle();
 
     // The page ListView is the outermost Scrollable (the TextField has its own).
+    final panel = find.text('How this was answered (1 step)');
     await tester.scrollUntilVisible(
-      find.text('How this was answered (1 step)'),
+      panel,
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('How this was answered (1 step)'));
+    // Fully on screen before tapping, or the tap can land off the edge.
+    await tester.ensureVisible(panel);
+    await tester.pumpAndSettle();
+    await tester.tap(panel);
     await tester.pumpAndSettle();
 
-    expect(
-      find.text(
-        'search_employees(department: Sales, highlighted: true) → 1 found',
-      ),
-      findsOneWidget,
+    // The rows are part of the expanded panel, so they now exist.
+    final step = find.text(
+      'search_employees(department: Sales, highlighted: true) → 1 found',
     );
+    await tester.ensureVisible(step);
+    expect(step, findsOneWidget);
   });
 
   testWidgets('answer without employees shows no employee section', (
@@ -254,5 +259,36 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(EmployeeListScreen), findsOneWidget);
+  });
+
+  testWidgets(
+    'shows the question as a bubble, clears the box, and shows the model',
+    (tester) async {
+      await pumpAgent(tester, FakeAgentRepository(answer: answer));
+
+      await tester.enterText(field, question);
+      await tester.pump(); // rebuild so Ask is enabled
+      await tester.tap(askButton);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('agent-question-bubble')),
+          matching: find.text(question),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      expect(find.text('gemini-3.5-flash-lite'), findsOneWidget);
+    },
+  );
+
+  testWidgets('idle screen explains what the assistant can do', (tester) async {
+    await pumpAgent(tester, FakeAgentRepository(answer: answer));
+
+    expect(find.text('Ask about your team'), findsOneWidget);
+    expect(find.textContaining('only read'), findsOneWidget);
+    // Suggestions are full rows, so long questions are not cut off.
+    expect(find.widgetWithText(ListTile, question), findsOneWidget);
   });
 }

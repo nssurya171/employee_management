@@ -42,7 +42,10 @@ class _AskAgentScreenState extends ConsumerState<AskAgentScreen> {
     if (question != null) _controller.text = question;
     if (!_canAsk) return;
     FocusScope.of(context).unfocus();
-    ref.read(askAgentProvider.notifier).ask(_controller.text);
+    final text = _controller.text;
+    // The question moves into the chat bubble; clear the box for the next one.
+    _controller.clear();
+    ref.read(askAgentProvider.notifier).ask(text);
   }
 
   @override
@@ -69,7 +72,7 @@ class _AskAgentScreenState extends ConsumerState<AskAgentScreen> {
               decoration: const InputDecoration(
                 labelText: 'Ask about employees',
                 hintText: 'e.g. Who in Sales has more than 5 years?',
-                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.chat_outlined),
               ),
             ),
           ),
@@ -97,27 +100,90 @@ class _AskAgentScreenState extends ConsumerState<AskAgentScreen> {
               ),
             ],
             AsyncData(value: final answer?) => [
-              AgentAnswerView(answer: answer),
+              AgentAnswerView(
+                answer: answer,
+                question: ref.read(askAgentProvider.notifier).lastQuestion,
+              ),
             ],
             AsyncData() => [
+              const _Welcome(),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
                 child: Text('Try asking', style: theme.textTheme.titleSmall),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+              // Full-width rows: long questions wrap instead of being cut off.
+              for (final s in AskAgentScreen.suggestions)
+                Card(
+                  child: ListTile(
+                    leading: Icon(
+                      Icons.chat_bubble_outline_rounded,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: Text(s),
+                    trailing: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    onTap: () => _ask(s),
+                  ),
+                ),
+            ],
+          },
+        ],
+      ),
+    );
+  }
+}
+
+class _Welcome extends StatelessWidget {
+  const _Welcome();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: theme.colorScheme.primaryContainer,
+                child: Icon(
+                  Icons.auto_awesome,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final s in AskAgentScreen.suggestions)
-                      ActionChip(label: Text(s), onPressed: () => _ask(s)),
+                    Text(
+                      'Ask about your team',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'I can look up employees, filter by department or '
+                      'status, and give headcount stats. I can only read '
+                      'data, not change it.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
-          },
-        ],
+          ),
+        ),
       ),
     );
   }

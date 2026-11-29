@@ -22,9 +22,13 @@ class AgentAnswer {
     required this.answer,
     required this.employees,
     required this.toolCalls,
+    this.model,
   });
 
   final String answer;
+
+  /// The LLM that produced the answer (may be a fallback model).
+  final String? model;
 
   /// Employees that match the answer, with is_highlighted from the backend.
   final List<Employee> employees;

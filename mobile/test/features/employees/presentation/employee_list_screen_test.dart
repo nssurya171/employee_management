@@ -6,6 +6,7 @@ import 'package:employee_management/features/employees/data/employee_repository_
 import 'package:employee_management/features/employees/domain/employee_filter.dart';
 import 'package:employee_management/features/employees/presentation/screens/employee_list_screen.dart';
 import 'package:employee_management/features/employees/presentation/widgets/employee_card.dart';
+import 'package:employee_management/features/employees/presentation/widgets/employee_list_skeleton.dart';
 import 'package:employee_management/features/employees/presentation/widgets/list_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,17 +44,20 @@ void main() {
     ),
   ];
 
-  testWidgets('shows a spinner while loading, then the list', (tester) async {
+  testWidgets('shows skeleton cards while loading, then the list', (
+    tester,
+  ) async {
     final repo = FakeEmployeeRepository(employees: everyone)
       ..gate = Completer();
     await pumpScreen(tester, repo);
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(EmployeeListSkeleton), findsOneWidget);
+    expect(find.byType(EmployeeCard), findsNothing);
 
     repo.gate!.complete();
     await tester.pumpAndSettle();
 
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(EmployeeListSkeleton), findsNothing);
     expect(find.byType(EmployeeCard), findsNWidgets(3));
     expect(find.text('Rahul Menon'), findsOneWidget);
     expect(find.text(EmployeeCard.highlightTagText), findsOneWidget);

@@ -14,7 +14,9 @@ class EmployeeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final highlighted = employee.isHighlighted; // decided by the API
+    final muted = scheme.onSurfaceVariant;
 
     return Semantics(
       container: true,
@@ -23,62 +25,76 @@ class EmployeeCard extends StatelessWidget {
         key: ValueKey('employee-card-${employee.id}'),
         color: highlighted ? AppColors.highlightBackground : null,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
           side: highlighted
               ? const BorderSide(color: AppColors.highlightBorder, width: 1.5)
-              : BorderSide(color: theme.colorScheme.outlineVariant),
+              : BorderSide(color: scheme.outlineVariant),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
+                  _Avatar(employee: employee),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      employee.name,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          employee.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: employee.isActive ? null : muted,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          employee.designation,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: muted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  // Tag so color is not the only signal (accessibility).
-                  if (highlighted) ...[
-                    const _HighlightTag(),
-                    const SizedBox(width: 8),
-                  ],
-                  _StatusBadge(isActive: employee.isActive),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      _StatusBadge(isActive: employee.isActive),
+                      // Tag so color is not the only signal (accessibility).
+                      if (highlighted) ...[
+                        const SizedBox(height: 6),
+                        const _HighlightTag(),
+                      ],
+                    ],
+                  ),
                 ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                '${employee.designation} · ${employee.department}',
-                style: theme.textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 8),
-              Row(
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Icon(
-                    Icons.event_outlined,
-                    size: 16,
-                    color: theme.colorScheme.onSurfaceVariant,
+                  _Pill(
+                    icon: Icons.apartment_rounded,
+                    text: employee.department,
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Joined ${formatDate(employee.joiningDate)}',
-                    style: theme.textTheme.bodySmall,
+                  _Pill(
+                    icon: Icons.event_outlined,
+                    text: 'Joined ${formatDate(employee.joiningDate)}',
                   ),
-                  const SizedBox(width: 16),
-                  Icon(
-                    Icons.work_history_outlined,
-                    size: 16,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    yearsLabel(employee.yearsOfService),
-                    style: theme.textTheme.bodySmall,
+                  _Pill(
+                    icon: Icons.work_history_outlined,
+                    text: yearsLabel(employee.yearsOfService),
                   ),
                 ],
               ),
@@ -90,6 +106,67 @@ class EmployeeCard extends StatelessWidget {
   }
 
   static String yearsLabel(int years) => years == 1 ? '1 year' : '$years years';
+
+  /// "Ananya Iyer" -> "AI", "Cher" -> "C".
+  static String initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+    if (parts.isEmpty) return '?';
+    final first = parts.first[0];
+    final last = parts.length > 1 ? parts.last[0] : '';
+    return (first + last).toUpperCase();
+  }
+}
+
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.employee});
+
+  final Employee employee;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final (background, foreground) = employee.isHighlighted
+        ? (AppColors.highlightBorder, Colors.white)
+        : employee.isActive
+        ? (scheme.primaryContainer, scheme.onPrimaryContainer)
+        : (scheme.surfaceContainerHighest, scheme.onSurfaceVariant);
+
+    return ExcludeSemantics(
+      child: CircleAvatar(
+        radius: 22,
+        backgroundColor: background,
+        child: Text(
+          EmployeeCard.initials(employee.name),
+          style: TextStyle(
+            color: foreground,
+            fontWeight: FontWeight.w600,
+            fontSize: 15,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: color),
+        const SizedBox(width: 4),
+        Text(text, style: theme.textTheme.bodySmall?.copyWith(color: color)),
+      ],
+    );
+  }
 }
 
 class _HighlightTag extends StatelessWidget {
@@ -98,7 +175,7 @@ class _HighlightTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: AppColors.highlightTag,
         borderRadius: BorderRadius.circular(999),
@@ -107,7 +184,7 @@ class _HighlightTag extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.star_rounded, size: 14, color: Colors.white),
-          SizedBox(width: 2),
+          SizedBox(width: 3),
           Text(
             EmployeeCard.highlightTagText,
             style: TextStyle(
@@ -131,18 +208,29 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = isActive ? AppColors.activeBadge : AppColors.inactiveBadge;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color),
       ),
-      child: Text(
-        isActive ? 'Active' : 'Inactive',
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            isActive ? 'Active' : 'Inactive',
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }

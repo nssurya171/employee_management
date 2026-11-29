@@ -28,7 +28,7 @@ This project was built with an AI coding assistant. This page explains what it w
 
 ## How the AI-written code was checked
 
-1. **Automated tests for every behaviour.** At submission there are 89 backend tests and 48 Flutter tests. Neither suite needs MySQL or an API key.
+1. **Automated tests for every behaviour.** At submission there are 89 backend tests and 53 Flutter tests. Neither suite needs MySQL or an API key.
 2. **Tests that can actually fail.** For key fixes, the fix was removed on purpose to confirm the test catches the bug, then put back. This was done for the IST timezone test, the chip-alignment test and the Gemini `args` test.
 3. **A consistency test instead of trusting the SQL.** The SQL filters (`highlighted`, `min_years`) are compared with the PHP methods (`isHighlighted()`, `yearsOfService()`) over hundreds of joining dates, including Feb 29. This found a real bug (see below).
 4. **No real network calls in tests.** `Http::preventStrayRequests()` is on in the base test class, `phpunit.xml` uses a dummy key, and the agent is tested with a scripted `FakeLlmClient`.

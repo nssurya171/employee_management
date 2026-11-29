@@ -33,6 +33,7 @@ void main() {
       },
       {'name': 'get_employee_stats', 'arguments': {}, 'ok': true},
     ],
+    'model': 'gemini-3.5-flash-lite',
   };
 
   test(
@@ -52,6 +53,7 @@ void main() {
     final result = await repo(FakeHttpAdapter(body: okBody)).ask('q?!');
 
     expect(result.answer, 'One person: Rahul Menon.');
+    expect(result.model, 'gemini-3.5-flash-lite');
     expect(result.employees.single.name, 'Rahul Menon');
     expect(result.employees.single.isHighlighted, isTrue);
 
@@ -111,5 +113,12 @@ void main() {
       repo(FakeHttpAdapter(body: {'answer': 'x'})).ask('q?!'),
       throwsA(isA<AppException>()),
     );
+  });
+
+  test('model is optional', () async {
+    final result = await repo(
+      FakeHttpAdapter(body: {'answer': 'x', 'employees': [], 'tool_calls': []}),
+    ).ask('q?!');
+    expect(result.model, isNull);
   });
 }

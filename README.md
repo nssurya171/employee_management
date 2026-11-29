@@ -263,7 +263,6 @@ cd mobile  && flutter analyze && flutter test
 - **`employees` in an agent answer comes from the latest successful search.** If the agent compares two separate searches, only the last one is shown as cards. The text answer still covers both.
 - **Worst-case latency.** If every model in the chain times out late in a question, one request can take longer than the app's 90-second wait. The app then shows a timeout error.
 - **Falling back between models partway through a question.** Gemini's tool-call data (thought signatures) is tied to the model that produced it. The chain sticks to one model per question as much as possible, but a switch in the middle of a multi-step answer could still be rejected by the next model.
-- **The app does not display `model` yet.** It is returned by the API but not shown on the Ask AI screen.
 
 ---
 

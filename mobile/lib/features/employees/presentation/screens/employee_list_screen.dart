@@ -7,6 +7,7 @@ import '../../domain/employee_filter.dart';
 import '../providers/employee_providers.dart';
 import '../widgets/employee_card.dart';
 import '../widgets/employee_filter_bar.dart';
+import '../widgets/employee_list_skeleton.dart';
 import '../widgets/list_header.dart';
 import '../widgets/state_views.dart';
 
@@ -57,7 +58,7 @@ class EmployeeListScreen extends ConsumerWidget {
               onRefresh: () => _refresh(ref),
               // Filter change -> spinner; pull-to-refresh keeps the list visible.
               child: employees.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const EmployeeListSkeleton(),
                 error: (error, _) => ErrorView(
                   message: error is AppException
                       ? error.message

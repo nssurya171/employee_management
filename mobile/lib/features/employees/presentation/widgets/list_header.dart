@@ -19,16 +19,13 @@ class HighlightLegend extends StatelessWidget {
       padding: _inset,
       child: Row(
         children: [
-          Container(
-            width: 12,
-            height: 12,
-            decoration: BoxDecoration(
-              color: AppColors.highlightBackground,
-              border: Border.all(color: AppColors.highlightBorder, width: 1.5),
-              borderRadius: BorderRadius.circular(3),
-            ),
+          // Same star as the "5+ yrs" tag on highlighted cards.
+          const Icon(
+            Icons.star_rounded,
+            size: 16,
+            color: AppColors.highlightTag,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 6),
           Expanded(
             child: Text(
               text,

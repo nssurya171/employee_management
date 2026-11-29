@@ -7,6 +7,12 @@ import '../providers/employee_providers.dart';
 class EmployeeFilterBar extends ConsumerWidget {
   const EmployeeFilterBar({super.key});
 
+  static const _icons = {
+    EmployeeFilter.all: Icons.groups_outlined,
+    EmployeeFilter.active: Icons.check_circle_outline,
+    EmployeeFilter.highlighted: Icons.star_outline_rounded,
+  };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(employeeFilterProvider);
@@ -23,6 +29,7 @@ class EmployeeFilterBar extends ConsumerWidget {
           for (final filter in EmployeeFilter.values) ...[
             ChoiceChip(
               key: ValueKey('filter-${filter.name}'),
+              avatar: Icon(_icons[filter], size: 18),
               label: Text(filter.label),
               selected: filter == selected,
               onSelected: (_) =>
